@@ -34,7 +34,7 @@ small{display:block;color:#545b64}
 <main>
 <details class="card" id="setup" open>
   <summary>Connection</summary>
-  <label>API URL <input id="url" type="url" value="https://t29s0ut2wa.execute-api.ap-south-1.amazonaws.com"></label>
+  <label>API URL <input id="url" type="url" placeholder="https://..."></label>
   <label>Demo token <input id="token" type="password"></label>
 </details>
 <form class="card" id="form">
@@ -53,6 +53,8 @@ small{display:block;color:#545b64}
 <script>
 const $ = id => document.getElementById(id);
 let connected = false;
+try { $("url").value = localStorage.getItem("apiUrl") || ""; } catch {}
+$("url").onchange = () => { try { localStorage.setItem("apiUrl", $("url").value.trim()); } catch {} };
 async function call(method, body) {
   const res = await fetch($("url").value.trim().replace(/\/$/, "") + "/reminders", {
     method, body,
