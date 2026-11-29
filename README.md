@@ -53,7 +53,7 @@ sam deploy --guided
 - Enter a stack name, region, your email and a token of 16 or more characters.
 - Allow IAM role creation. Answer `y` to the "no authentication" prompts (see Security).
 - Click the confirmation link SNS emails you.
-- Open the page, replace the API URL under **Connection** with your `ApiUrl`, and enter your token.
+- Open the page, enter your `ApiUrl` and token under **Connection**.
 Remove everything with `sam delete`.
  
 ## API
@@ -69,7 +69,7 @@ Errors: `401` wrong token, `400` invalid input.
 ## Security
 **In place:** shared token compared in constant time; token passed as a hidden deploy parameter and not stored in this repo; input length and range checks; page renders data as text; schedule creation limited to the `medimind-*` name prefix.
  
-**Limits:** the authentication is one shared token checked inside Lambda, with no user accounts. The token is held in a Lambda environment variable. CORS allows any origin. No custom rate limits are set. The API URL is public.
+**Limits:** the authentication is one shared token checked inside Lambda, with no user accounts. The token is held in a Lambda environment variable. CORS allows any origin. No custom rate limits are set. The API endpoint is reachable from the internet.
  
 ## Pros
 - Serverless, with usage-based pricing and no servers to patch
