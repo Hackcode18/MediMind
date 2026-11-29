@@ -35,6 +35,8 @@ A reminder is only useful if it arrives. If sending fails and nobody notices, th
 The web page is a single HTML file hosted on GitHub Pages.
  
 ## Project layout
+![project webpage](p.png)
+
 ```
 template.yaml   AWS resources
 api/app.py      create and list reminders
