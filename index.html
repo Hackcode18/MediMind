@@ -1,100 +1,466 @@
-<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MediMind demo</title>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>MediMind</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,sans-serif;font-size:15px;background:#f2f3f3;color:#16191f}
-header{background:#232f3e;color:#fff;padding:20px max(16px,calc((100% - 928px)/2));border-bottom:3px solid #ff9900}
-h1{margin:0;font-size:1.5rem}
-header p{margin:4px 0 0;color:#d5dbdb}
-main{max-width:960px;margin:auto;padding:20px 16px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));align-items:start}
-.card{background:#fff;border:1px solid #d5dbdb;border-radius:8px;padding:20px}
-#setup{grid-column:1/-1}
-label{display:block;font-weight:600;margin-top:12px}
-input,button{width:100%;padding:9px 12px;margin-top:4px;border:1px solid #879596;border-radius:4px;font:inherit;background:#fff}
-input:focus{outline:2px solid #0073bb}
-button{margin-top:18px;background:#ff9900;border-color:#ff9900;color:#16191f;font-weight:700;cursor:pointer}
-button:hover{background:#ec7211}
-button:disabled{opacity:.6}
-summary{cursor:pointer;font-weight:700}
-ul{list-style:none;padding:0;margin:0}
-li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #eaeded}
-small{display:block;color:#545b64}
-.badge{font-size:.75rem;font-weight:700;padding:3px 8px;border-radius:4px;border:1px solid #8d6605;color:#8d6605}
-.badge.SENT{border-color:#1d8102;color:#1d8102}
-.note{font-size:.85rem;color:#545b64}
-#msg{min-height:1.2em}
+:root {
+  --bg:       #04090F;
+  --bg2:      #080F18;
+  --panel:    #0C1623;
+  --border:   rgba(255,255,255,.07);
+  --border2:  rgba(255,255,255,.12);
+  --fg:       #E8EFF7;
+  --fg2:      #6B82A0;
+  --fg3:      #3D5470;
+  --amber:    #F59E0B;
+  --amber-g:  #FBBF24;
+  --teal:     #14B8A6;
+  --teal-bg:  rgba(20,184,166,.1);
+  --red:      #F87171;
+  --red-bg:   rgba(248,113,113,.1);
+  --amber-bg: rgba(245,158,11,.1);
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{height:100%}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  font-size:14px;line-height:1.6;
+  background:var(--bg);color:var(--fg);
+  min-height:100%;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:max(0px,env(safe-area-inset-top,0px)) max(0px,env(safe-area-inset-bottom,0px));
+}
+
+/* ── GRID BACKGROUND ── */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(245,158,11,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(245,158,11,.03) 1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;z-index:0;
+}
+
+.page{
+  position:relative;z-index:1;
+  max-width:520px;margin:0 auto;
+  padding-block:56px 72px;
+  display:flex;flex-direction:column;gap:20px;
+}
+
+/* ── HERO ── */
+.hero{
+  display:flex;flex-direction:column;align-items:center;
+  text-align:center;gap:16px;padding-bottom:8px;
+}
+.pill-icon{
+  position:relative;
+  width:72px;height:72px;
+  background:linear-gradient(135deg,#1A2D45 0%,#0C1623 100%);
+  border:1px solid var(--border2);
+  border-radius:20px;
+  display:grid;place-items:center;
+  box-shadow:0 0 40px rgba(245,158,11,.15),0 0 0 1px rgba(245,158,11,.1);
+}
+.pill-icon svg{filter:drop-shadow(0 0 8px rgba(245,158,11,.5));}
+.hero-title{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:2rem;font-weight:700;
+  letter-spacing:-.04em;
+  background:linear-gradient(135deg,#E8EFF7 20%,var(--amber) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-sub{
+  font-size:.85rem;color:var(--fg2);
+  max-width:320px;line-height:1.7;
+}
+/* live status bar */
+.status-bar{
+  display:flex;align-items:center;gap:8px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:40px;
+  padding:6px 14px 6px 10px;
+  font-size:.78rem;color:var(--fg2);
+}
+.pulse{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--fg3);flex-shrink:0;
+  position:relative;
+}
+.pulse.live{background:var(--teal);}
+.pulse.live::after{
+  content:'';position:absolute;inset:-4px;
+  border-radius:50%;background:var(--teal);
+  opacity:.3;animation:ripple 1.5s ease-out infinite;
+}
+@keyframes ripple{0%{transform:scale(1);opacity:.3}100%{transform:scale(2.2);opacity:0}}
+
+/* ── CARDS ── */
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:16px;
+  overflow:hidden;
+}
+.card-body{padding:20px 22px;}
+
+/* ── CONN SECTION ── */
+.conn-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 20px;cursor:pointer;
+  font-size:.8rem;font-weight:500;color:var(--fg2);
+  user-select:none;list-style:none;
+}
+.conn-header::-webkit-details-marker{display:none;}
+.conn-left{display:flex;align-items:center;gap:8px;}
+.conn-badge{
+  background:var(--amber-bg);color:var(--amber);
+  border:1px solid rgba(245,158,11,.2);
+  border-radius:4px;padding:1px 7px;font-size:.7rem;font-weight:600;
+  letter-spacing:.3px;
+}
+.conn-badge.ok{background:var(--teal-bg);color:var(--teal);border-color:rgba(20,184,166,.2);}
+.caret{transition:transform .2s;font-size:.65rem;color:var(--fg3);}
+details[open] .caret{transform:rotate(180deg);}
+.conn-fields{
+  padding:0 20px 20px;
+  border-top:1px solid var(--border);
+  display:flex;flex-direction:column;gap:12px;
+  padding-top:16px;
+}
+
+/* ── FORM ── */
+.form-grid{display:flex;flex-direction:column;gap:14px;}
+.field label{
+  display:block;font-size:.72rem;font-weight:600;
+  color:var(--fg2);letter-spacing:.5px;
+  text-transform:uppercase;margin-bottom:6px;
+}
+input[type=text],input[type=url],input[type=password],input[type=number]{
+  width:100%;
+  background:rgba(255,255,255,.03);
+  border:1px solid var(--border2);
+  border-radius:10px;
+  padding:11px 14px;
+  color:var(--fg);font:inherit;font-size:.9rem;
+  transition:border-color .15s,box-shadow .15s,background .15s;
+  -moz-appearance:textfield;
+}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;}
+input::placeholder{color:var(--fg3);}
+input:focus{
+  outline:none;
+  background:rgba(245,158,11,.03);
+  border-color:var(--amber);
+  box-shadow:0 0 0 3px rgba(245,158,11,.1);
+}
+
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* ── BUTTON ── */
+.btn{
+  width:100%;margin-top:4px;
+  padding:14px;
+  background:linear-gradient(135deg,var(--amber) 0%,var(--amber-g) 100%);
+  border:none;border-radius:10px;
+  color:#0C1120;font:inherit;font-size:.92rem;font-weight:700;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  transition:opacity .15s,transform .1s,box-shadow .2s;
+  box-shadow:0 4px 20px rgba(245,158,11,.25);
+  letter-spacing:.1px;
+}
+.btn:hover:not(:disabled){opacity:.9;box-shadow:0 6px 28px rgba(245,158,11,.4);}
+.btn:active:not(:disabled){transform:scale(.98);}
+.btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none;}
+.spinner{
+  width:14px;height:14px;border-radius:50%;
+  border:2px solid rgba(12,17,32,.3);
+  border-top-color:#0C1120;
+  animation:spin .6s linear infinite;display:none;
+}
+.btn.loading .spinner{display:block;}
+.btn.loading .btn-label{opacity:.7;}
+@keyframes spin{to{transform:rotate(360deg);}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none;}.pulse.live::after{animation:none;}}
+
+/* ── FEEDBACK ── */
+.feedback{
+  font-size:.8rem;min-height:1.4em;
+  text-align:center;color:var(--fg2);
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.feedback.ok{color:var(--teal);}
+.feedback.err{color:var(--red);}
+
+/* ── SECTION LABEL ── */
+.section-label{
+  font-size:.72rem;font-weight:600;
+  letter-spacing:.5px;text-transform:uppercase;
+  color:var(--fg3);margin-bottom:14px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.refresh-time{font-size:.7rem;color:var(--fg3);font-weight:400;text-transform:none;letter-spacing:0;}
+
+/* ── LIST ── */
+#list{list-style:none;display:flex;flex-direction:column;gap:1px;}
+.r-item{
+  display:flex;align-items:center;gap:12px;
+  padding:13px 0;
+  border-bottom:1px solid var(--border);
+}
+.r-item:last-child{border-bottom:none;}
+.r-dot{
+  width:36px;height:36px;border-radius:10px;
+  background:rgba(255,255,255,.04);
+  display:grid;place-items:center;
+  font-size:1rem;flex-shrink:0;
+}
+.r-info{flex:1;min-width:0;}
+.r-name{font-size:.88rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.r-time{
+  font-size:.72rem;color:var(--fg2);margin-top:2px;
+  font-variant-numeric:tabular-nums;
+  font-family:'Inter',monospace;
+}
+.badge{
+  font-size:.68rem;font-weight:600;padding:3px 10px;
+  border-radius:20px;flex-shrink:0;letter-spacing:.2px;
+}
+.badge-pending{background:var(--amber-bg);color:var(--amber);}
+.badge-sent{background:var(--teal-bg);color:var(--teal);}
+
+.empty{
+  text-align:center;padding:32px 0 16px;
+  color:var(--fg3);font-size:.85rem;line-height:2;
+}
+.empty-icon{font-size:2rem;margin-bottom:6px;}
+
+/* ── FOOTER ── */
+.footer{
+  text-align:center;font-size:.72rem;
+  color:var(--fg3);line-height:2;
+}
+
+/* ── DIVIDER ── */
+.divider{height:1px;background:var(--border);margin-block:16px;}
 </style>
-<header>
-<h1>MediMind</h1>
-<p>Email medicine reminders. Demo only, not a medical device. Use fake data.</p>
-</header>
-<main>
-<details class="card" id="setup" open>
-  <summary>Connection</summary>
-  <label>API URL <input id="url" type="url" placeholder="https://..."></label>
-  <label>Demo token <input id="token" type="password"></label>
-</details>
-<form class="card" id="form">
-  <label>Name <input id="name" required maxlength="50" placeholder="Test User"></label>
-  <label>Medicine <input id="medicine" required maxlength="50" placeholder="Vitamin Demo"></label>
-  <label>Minutes from now <input id="minutes" type="number" min="2" max="1440" value="2" required></label>
-  <button id="add">Remind me</button>
-  <p class="note" id="msg" role="status"></p>
-</form>
-<section class="card list">
-  <strong>Your reminders</strong>
-  <p class="note">Updates every 10 seconds once connected.</p>
-  <ul id="list"></ul>
-</section>
-</main>
+
+<div class="page">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="pill-icon" aria-hidden="true">
+      <svg width="30" height="30" viewBox="0 0 30 30" fill="none">
+        <rect x="3" y="11" width="24" height="8" rx="4" stroke="#F59E0B" stroke-width="1.8"/>
+        <line x1="15" y1="11" x2="15" y2="19" stroke="#F59E0B" stroke-width="1.8"/>
+        <circle cx="15" cy="7" r="2" fill="#F59E0B" opacity=".5"/>
+        <circle cx="9" cy="23" r="1.5" fill="#F59E0B" opacity=".3"/>
+        <circle cx="21" cy="23" r="1.5" fill="#F59E0B" opacity=".3"/>
+      </svg>
+    </div>
+    <h1 class="hero-title">MediMind</h1>
+    <p class="hero-sub">Set a reminder — AWS emails you at the exact time, even after you close the browser.</p>
+    <div class="status-bar">
+      <div class="pulse" id="pulse"></div>
+      <span id="statusText">Not connected</span>
+    </div>
+  </div>
+
+  <!-- CONNECTION -->
+  <div class="card">
+    <details id="setup">
+      <summary class="conn-header">
+        <div class="conn-left">
+          <span>AWS API connection</span>
+          <span class="conn-badge" id="connBadge">SETUP</span>
+        </div>
+        <span class="caret">▾</span>
+      </summary>
+      <div class="conn-fields">
+        <div class="field">
+          <label for="url">API Gateway URL</label>
+          <input id="url" type="url" placeholder="https://xxxxxx.execute-api.us-east-1.amazonaws.com" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="token">Demo token</label>
+          <input id="token" type="password" placeholder="Your secret token (16+ chars)" autocomplete="off">
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- FORM -->
+  <div class="card">
+    <div class="card-body">
+      <form id="form" novalidate>
+        <div class="form-grid">
+          <div class="row">
+            <div class="field">
+              <label for="name">Your name</label>
+              <input id="name" type="text" required maxlength="50" placeholder="Alex">
+            </div>
+            <div class="field">
+              <label for="minutes">Minutes from now</label>
+              <input id="minutes" type="number" min="2" max="1440" value="2" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="medicine">Medicine</label>
+            <input id="medicine" type="text" required maxlength="50" placeholder="e.g. Vitamin D 1000mg">
+          </div>
+        </div>
+        <div style="margin-top:18px;">
+          <button class="btn" id="add" type="submit">
+            <div class="spinner" aria-hidden="true"></div>
+            <span class="btn-label">Set reminder</span>
+          </button>
+          <p class="feedback" id="msg" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LIST -->
+  <div class="card">
+    <div class="card-body">
+      <div class="section-label">
+        <span>Scheduled reminders</span>
+        <span class="refresh-time" id="refreshTime">—</span>
+      </div>
+      <ul id="list">
+        <li class="r-item">
+          <div class="empty" style="width:100%">
+            <div class="empty-icon">💊</div>
+            Connect your API above<br>to see reminders here.
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <footer class="footer">
+    Demo only · Not a medical device · Use fake data only<br>
+    Built with AWS SAM · Lambda · EventBridge · SNS · SQS
+  </footer>
+
+</div>
+
 <script>
-const $ = id => document.getElementById(id);
+const $  = id => document.getElementById(id);
+const btn = $('add');
 let connected = false;
-try { $("url").value = localStorage.getItem("apiUrl") || ""; } catch {}
-$("url").onchange = () => { try { localStorage.setItem("apiUrl", $("url").value.trim()); } catch {} };
-async function call(method, body) {
-  const res = await fetch($("url").value.trim().replace(/\/$/, "") + "/reminders", {
+
+try { $('url').value = localStorage.getItem('mmUrl') || ''; } catch {}
+$('url').addEventListener('change', () => {
+  try { localStorage.setItem('mmUrl', $('url').value.trim()); } catch {}
+});
+
+function setConnected(live) {
+  connected = live;
+  $('pulse').className = 'pulse' + (live ? ' live' : '');
+  $('statusText').textContent = live ? 'Connected to AWS' : 'Not connected';
+  const badge = $('connBadge');
+  badge.textContent = live ? 'LIVE' : 'SETUP';
+  badge.className = 'conn-badge' + (live ? ' ok' : '');
+  if (live) $('setup').open = false;
+}
+
+function setMsg(text, type = '') {
+  const el = $('msg');
+  el.textContent = text;
+  el.className = 'feedback' + (type ? ' ' + type : '');
+}
+
+async function api(method, body) {
+  const base = $('url').value.trim().replace(/\/$/, '');
+  if (!base) throw new Error('Enter your API Gateway URL to connect.');
+  const res = await fetch(base + '/reminders', {
     method, body,
-    headers: {"content-type": "application/json", "x-demo-token": $("token").value}
+    headers: { 'content-type': 'application/json', 'x-demo-token': $('token').value },
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || data.message);
+  if (!res.ok) throw new Error(data.error || data.message || 'Request failed');
   return data;
 }
-async function refresh() {
-  const items = await call("GET");
-  connected = true;
+
+function fmt(iso) {
+  return new Date(iso).toLocaleString(undefined, {
+    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+}
+
+function renderList(items) {
+  const ul = $('list');
+  if (!items || !items.length) {
+    ul.innerHTML = `<li class="r-item"><div class="empty" style="width:100%">
+      <div class="empty-icon">✅</div>No reminders yet.<br>Set one above.
+    </div></li>`;
+    return;
+  }
   items.sort((a, b) => b.due.localeCompare(a.due));
-  $("list").replaceChildren(...items.map(i => {
-    const li = document.createElement("li"), text = document.createElement("div"),
-          when = document.createElement("small"), badge = document.createElement("span");
-    text.textContent = `${i.medicine} for ${i.name}`;
-    when.textContent = new Date(i.due).toLocaleString();
-    text.append(when);
-    badge.className = "badge " + i.status;
-    badge.textContent = i.status;
-    li.append(text, badge);
+  ul.replaceChildren(...items.map(i => {
+    const li = document.createElement('li');
+    li.className = 'r-item';
+    const sent = i.status === 'SENT';
+    li.innerHTML = `
+      <div class="r-dot">${sent ? '✅' : '💊'}</div>
+      <div class="r-info">
+        <div class="r-name">${i.medicine} &mdash; ${i.name}</div>
+        <div class="r-time">${fmt(i.due)}</div>
+      </div>
+      <span class="badge ${sent ? 'badge-sent' : 'badge-pending'}">${sent ? 'Sent' : 'Pending'}</span>`;
     return li;
   }));
 }
-$("form").onsubmit = async e => {
+
+async function refresh() {
+  const items = await api('GET');
+  setConnected(true);
+  renderList(items);
+  $('refreshTime').textContent = 'Updated ' + new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+}
+
+$('token').addEventListener('change', () => {
+  refresh().catch(err => setMsg(err.message, 'err'));
+});
+
+$('form').addEventListener('submit', async e => {
   e.preventDefault();
-  $("add").disabled = true;
-  $("msg").textContent = "Scheduling...";
-  try {
-    await call("POST", JSON.stringify({name: $("name").value, medicine: $("medicine").value, minutes: $("minutes").value}));
-    await refresh();
-    $("setup").open = false;
-    $("msg").textContent = "Reminder scheduled.";
-  } catch (err) {
-    $("msg").textContent = "Error: " + err.message;
+  const name     = $('name').value.trim();
+  const medicine = $('medicine').value.trim();
+  const minutes  = parseInt($('minutes').value, 10);
+  if (!name || !medicine || isNaN(minutes) || minutes < 2) {
+    setMsg('Fill in all fields (minimum 2 minutes).', 'err');
+    return;
   }
-  $("add").disabled = false;
-};
-$("token").onchange = () => refresh().catch(err => $("msg").textContent = "Error: " + err.message);
-setInterval(() => { if (connected) refresh().catch(() => $("msg").textContent = "Could not refresh. The list may be out of date."); }, 10000);
+  btn.disabled = true;
+  btn.classList.add('loading');
+  setMsg('Scheduling on AWS…');
+  try {
+    await api('POST', JSON.stringify({ name, medicine, minutes }));
+    await refresh();
+    setMsg(`✓ Reminder set — email arrives in ${minutes} min`, 'ok');
+    $('name').value = '';
+    $('medicine').value = '';
+    $('minutes').value = '2';
+  } catch (err) {
+    setMsg(err.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+  }
+});
+
+setInterval(() => {
+  if (connected) refresh().catch(() => { $('refreshTime').textContent = 'Refresh failed'; });
+}, 10000);
+
+if ($('url').value) refresh().catch(() => {});
 </script>
-</html>
+
+</body></html>
