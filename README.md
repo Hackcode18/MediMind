@@ -25,7 +25,7 @@ No servers to manage. No polling. Pure event-driven architecture.
 <!-- ![MediMind Web UI](./screenshots/ui.png) -->
 
 ---
-
+![Workflow](medimind-workflow.png)
 ## 🏗️ Architecture
 
 ```
