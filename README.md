@@ -120,7 +120,7 @@ def handler(event, context):
 Now, any retry after a partial failure is a safe no-op. Duplicate sends are impossible.
 
 ---
-
+![mail](firstmail.png)
 ### Fix 2 — SQS Dead-Letter Queue in `template.yaml`
 
 Added an SQS queue as the `OnFailure` destination for `SendFunction`. Every failed invocation lands here instead of disappearing.
@@ -168,7 +168,8 @@ Two alarms were added so failures don't hide in silence:
 | Well-Architected pillars addressed | — | Reliability (REL04-BP04, REL05-BP04) |
 
 ---
-
+![Dlq](DLQ.png)
+![error](sendfunction.png)
 ## 🚀 Deploy It Yourself
 
 **Prerequisites:** AWS CLI, AWS SAM CLI, Python 3.13
