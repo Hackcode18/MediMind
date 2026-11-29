@@ -3,7 +3,7 @@
 > **Hackathon:** [Let the Agent Review You](https://builder.aws.com/build/hackathons/7a94862a-95ea-37c2-9644-710d158a1316) · AWS Builder · Nov 25–30 2026
 
 ---
-
+![html](mainpage.png)
 ## 📌 What I Built
 
 MediMind is a fully serverless medicine reminder system. A user opens a web page, sets a reminder (name, medicine, time), and AWS sends them an email at the right moment — **even after the browser is closed**.
