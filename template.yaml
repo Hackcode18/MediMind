@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: MediMind - demo medicine reminder (fake data only)
+Description: MediMind - serverless medicine reminder
 
 Parameters:
   Email:
@@ -19,11 +19,14 @@ Globals:
     Timeout: 10
 
 Resources:
+
+  # ── Storage ──────────────────────────────────────────────────────────────
   Table:
     Type: AWS::Serverless::SimpleTable
     Properties:
       PrimaryKey: { Name: id, Type: String }
 
+  # ── Notifications ─────────────────────────────────────────────────────────
   Topic:
     Type: AWS::SNS::Topic
     Properties:
@@ -31,6 +34,14 @@ Resources:
         - Protocol: email
           Endpoint: !Ref Email
 
+  # ── Dead-Letter Queue (REL05-BP04) ────────────────────────────────────────
+  # Failed SendFunction invocations land here instead of being silently dropped.
+  DeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600   # 14 days — plenty of time to investigate
+
+  # ── Send Function ─────────────────────────────────────────────────────────
   SendFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -42,7 +53,53 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - SNSPublishMessagePolicy: { TopicName: !GetAtt Topic.TopicName }
+        - SQSSendMessagePolicy: { QueueName: !GetAtt DeadLetterQueue.QueueName }
+      # Route all Lambda-level failures to the DLQ (REL05-BP04)
+      EventInvokeConfig:
+        MaximumRetryAttempts: 2
+        DestinationConfig:
+          OnFailure:
+            Type: SQS
+            Destination: !GetAtt DeadLetterQueue.Arn
 
+  # ── CloudWatch Alarms ─────────────────────────────────────────────────────
+  # Alarm 1: any Lambda error fires within 1 minute
+  SendFunctionErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: MediMind-SendFunction-Errors
+      AlarmDescription: "SendFunction threw an error — a reminder may not have been delivered"
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref SendFunction
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  # Alarm 2: anything in the DLQ means a reminder was silently dropped
+  DLQDepthAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: MediMind-DLQ-MessageVisible
+      AlarmDescription: "A failed reminder is sitting in the dead-letter queue"
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt DeadLetterQueue.QueueName
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  # ── Scheduler IAM Role ────────────────────────────────────────────────────
   SchedulerRole:
     Type: AWS::IAM::Role
     Properties:
@@ -61,6 +118,7 @@ Resources:
                 Action: lambda:InvokeFunction
                 Resource: !GetAtt SendFunction.Arn
 
+  # ── API ───────────────────────────────────────────────────────────────────
   Api:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -99,3 +157,6 @@ Resources:
 Outputs:
   ApiUrl:
     Value: !Sub https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}
+  DeadLetterQueueUrl:
+    Value: !Ref DeadLetterQueue
+    Description: "Check this queue for any failed reminder deliveries"
