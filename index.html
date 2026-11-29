@@ -1,27 +1,60 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MediMind demo</title>
 <style>
-body{font-family:system-ui;max-width:480px;margin:auto;padding:16px}
-input,button{width:100%;box-sizing:border-box;padding:10px;margin:4px 0}
-li{margin:8px 0}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;font-size:15px;background:#f2f3f3;color:#16191f}
+header{background:#232f3e;color:#fff;padding:20px max(16px,calc((100% - 928px)/2));border-bottom:3px solid #ff9900}
+h1{margin:0;font-size:1.5rem}
+header p{margin:4px 0 0;color:#d5dbdb}
+main{max-width:960px;margin:auto;padding:20px 16px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));align-items:start}
+.card{background:#fff;border:1px solid #d5dbdb;border-radius:8px;padding:20px}
+#setup{grid-column:1/-1}
+label{display:block;font-weight:600;margin-top:12px}
+input,button{width:100%;padding:9px 12px;margin-top:4px;border:1px solid #879596;border-radius:4px;font:inherit;background:#fff}
+input:focus{outline:2px solid #0073bb}
+button{margin-top:18px;background:#ff9900;border-color:#ff9900;color:#16191f;font-weight:700;cursor:pointer}
+button:hover{background:#ec7211}
+button:disabled{opacity:.6}
+summary{cursor:pointer;font-weight:700}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #eaeded}
+small{display:block;color:#545b64}
+.badge{font-size:.75rem;font-weight:700;padding:3px 8px;border-radius:4px;border:1px solid #8d6605;color:#8d6605}
+.badge.SENT{border-color:#1d8102;color:#1d8102}
+.note{font-size:.85rem;color:#545b64}
+#msg{min-height:1.2em}
 </style>
+<header>
 <h1>MediMind</h1>
-<p>Demo only, not a medical device. Use fake data.</p>
-<input id="url" placeholder="API URL">
-<input id="token" type="password" placeholder="Demo token">
-<input id="name" placeholder="Fake name">
-<input id="medicine" placeholder="Fake medicine">
-<input id="minutes" type="number" value="2" min="2" max="1440" aria-label="Minutes from now">
-<button id="add">Remind me</button>
-<button id="refresh">Refresh status</button>
-<p id="msg"></p>
-<ul id="list"></ul>
+<p>Email medicine reminders. Demo only, not a medical device. Use fake data.</p>
+</header>
+<main>
+<details class="card" id="setup" open>
+  <summary>Connection</summary>
+  <label>API URL <input id="url" type="url" value="https://t29s0ut2wa.execute-api.ap-south-1.amazonaws.com"></label>
+  <label>Demo token <input id="token" type="password"></label>
+</details>
+<form class="card" id="form">
+  <label>Name <input id="name" required maxlength="50" placeholder="Test User"></label>
+  <label>Medicine <input id="medicine" required maxlength="50" placeholder="Vitamin Demo"></label>
+  <label>Minutes from now <input id="minutes" type="number" min="2" max="1440" value="2" required></label>
+  <button id="add">Remind me</button>
+  <p class="note" id="msg" role="status"></p>
+</form>
+<section class="card list">
+  <strong>Your reminders</strong>
+  <p class="note">Updates every 10 seconds once connected.</p>
+  <ul id="list"></ul>
+</section>
+</main>
 <script>
 const $ = id => document.getElementById(id);
+let connected = false;
 async function call(method, body) {
-  const res = await fetch($("url").value.replace(/\/$/, "") + "/reminders", {
+  const res = await fetch($("url").value.trim().replace(/\/$/, "") + "/reminders", {
     method, body,
     headers: {"content-type": "application/json", "x-demo-token": $("token").value}
   });
@@ -31,19 +64,35 @@ async function call(method, body) {
 }
 async function refresh() {
   const items = await call("GET");
+  connected = true;
+  items.sort((a, b) => b.due.localeCompare(a.due));
   $("list").replaceChildren(...items.map(i => {
-    const li = document.createElement("li");
-    li.textContent = `${i.name} | ${i.medicine} | ${new Date(i.due).toLocaleString()} | ${i.status}`;
+    const li = document.createElement("li"), text = document.createElement("div"),
+          when = document.createElement("small"), badge = document.createElement("span");
+    text.textContent = `${i.medicine} for ${i.name}`;
+    when.textContent = new Date(i.due).toLocaleString();
+    text.append(when);
+    badge.className = "badge " + i.status;
+    badge.textContent = i.status;
+    li.append(text, badge);
     return li;
   }));
 }
-const run = fn => async () => {
-  try { $("msg").textContent = "Working..."; await fn(); $("msg").textContent = "Done"; }
-  catch (e) { $("msg").textContent = "Error: " + e.message; }
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  $("add").disabled = true;
+  $("msg").textContent = "Scheduling...";
+  try {
+    await call("POST", JSON.stringify({name: $("name").value, medicine: $("medicine").value, minutes: $("minutes").value}));
+    await refresh();
+    $("setup").open = false;
+    $("msg").textContent = "Reminder scheduled.";
+  } catch (err) {
+    $("msg").textContent = "Error: " + err.message;
+  }
+  $("add").disabled = false;
 };
-$("add").onclick = run(async () => {
-  await call("POST", JSON.stringify({name: $("name").value, medicine: $("medicine").value, minutes: $("minutes").value}));
-  await refresh();
-});
-$("refresh").onclick = run(refresh);
+$("token").onchange = () => refresh().catch(err => $("msg").textContent = "Error: " + err.message);
+setInterval(() => { if (connected) refresh().catch(() => $("msg").textContent = "Could not refresh. The list may be out of date."); }, 10000);
 </script>
+</html>
